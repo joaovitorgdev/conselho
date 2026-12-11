@@ -39,6 +39,8 @@ conselho revisar app.py testes.py   # ou arquivos escolhidos
 conselho modelos
 ```
 
+No Windows com Controle de Aplicativo, o executável `conselho.exe` pode ser bloqueado; `python -m conselho` faz o mesmo.
+
 Em Python:
 
 ```python
