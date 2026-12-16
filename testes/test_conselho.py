@@ -36,7 +36,7 @@ def test_tres_etapas_com_ranking_anonimo():
     assert r.final == "final do presidente" and r.presidente == PRESIDENTE
     assert r.respostas == {"openrouter:a:free": "ra", "openrouter:b:free": "rb", "openrouter:c:free": "rc"}
     assert r.posicao_media == {"openrouter:b:free": 1.0, "openrouter:a:free": 2.0, "openrouter:c:free": 3.0}
-    assert r.pedidos == 7 and len(chamadas) == 7
+    assert r.pedidos == 7 and len(chamadas) == 7 and r.ausentes == {}
     revisoes = [t for m, t in chamadas if t.startswith("Pergunta original")]
     assert revisoes and all("openrouter:" not in t for t in revisoes)  # quem avalia não sabe de quem é cada resposta
 
@@ -46,6 +46,7 @@ def test_membro_fora_nao_derruba_e_sem_revisao_gasta_menos():
     r = consultar("qual?", MEMBROS, PRESIDENTE, revisao=False, chamador=chamador)
     assert set(r.respostas) == {"openrouter:a:free", "openrouter:b:free"}
     assert r.rankings == {} and r.pedidos == 4
+    assert r.ausentes == {"openrouter:c:free": "HTTPStatusError: 429"}
 
 
 def test_ninguem_responde_levanta():
@@ -58,6 +59,7 @@ def test_presidente_fora_fica_a_resposta_mais_bem_ranqueada():
     chamador, _ = falso({"openrouter:a:free": "ra", "openrouter:b:free": "rb", "openrouter:c:free": "rc"}, {PRESIDENTE})
     r = consultar("qual?", MEMBROS, PRESIDENTE, chamador=chamador)
     assert r.final == "rb" and r.presidente == "openrouter:b:free"
+    assert r.ausentes == {PRESIDENTE: "HTTPStatusError: 429"}
 
 
 def test_resposta_nao_fecha_a_tag_nem_forja_ranking():

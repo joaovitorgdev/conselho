@@ -12,7 +12,7 @@ import re
 import string
 import sys
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from conselho.provedores import Chamador, chamar, membros_configurados, presidente_configurado
 
@@ -57,6 +57,7 @@ class Resultado:
     posicao_media: dict[str, float]  # membro -> posição média nos rankings (1 = melhor)
     presidente: str  # quem escreveu a resposta final
     pedidos: int  # chamadas feitas, para acompanhar a cota diária
+    ausentes: dict[str, str] = field(default_factory=dict)  # membro ou presidente que falhou -> erro
 
 
 def neutralizar(texto: str, *tags: str) -> str:
@@ -65,7 +66,9 @@ def neutralizar(texto: str, *tags: str) -> str:
     return re.sub(rf"<(/?)({nomes})", "< ", texto, flags=re.IGNORECASE)
 
 
-def _em_paralelo(membros: list[str], mensagens: dict[str, list[dict]], chamador: Chamador) -> dict[str, str]:
+def _em_paralelo(
+    membros: list[str], mensagens: dict[str, list[dict]], chamador: Chamador, ausentes: dict[str, str]
+) -> dict[str, str]:
     with ThreadPoolExecutor(max(len(membros), 1)) as pool:
         futuros = {m: pool.submit(chamador, m, mensagens[m]) for m in membros}
     saida = {}
@@ -73,7 +76,8 @@ def _em_paralelo(membros: list[str], mensagens: dict[str, list[dict]], chamador:
         try:
             saida[membro] = futuro.result()
         except Exception as erro:  # um membro fora não derruba o conselho
-            print(f"[conselho] {membro} ficou de fora ({type(erro).__name__}: {erro})", file=sys.stderr)
+            ausentes[membro] = f"{type(erro).__name__}: {erro}"
+            print(f"[conselho] {membro} ficou de fora ({ausentes[membro]})", file=sys.stderr)
     return saida
 
 
@@ -108,7 +112,8 @@ def consultar(
     def mensagens(texto: str) -> list[dict]:
         return [*inicio, {"role": "user", "content": texto}]
 
-    respostas = _em_paralelo(membros, {m: mensagens(pergunta) for m in membros}, chamador)
+    ausentes: dict[str, str] = {}
+    respostas = _em_paralelo(membros, {m: mensagens(pergunta) for m in membros}, chamador, ausentes)
     pedidos = len(membros)
     if not respostas:
         raise ConselhoIndisponivel("nenhum membro respondeu (chaves, cota diária ou rede)")
@@ -119,7 +124,7 @@ def consultar(
     avaliacoes: dict[str, str] = {}
     if revisao and len(respostas) > 1:
         texto = REVISAO.format(pergunta=pergunta_segura, respostas=_blocos("resposta", anonimas))
-        avaliacoes = _em_paralelo(list(respostas), {m: mensagens(texto) for m in respostas}, chamador)
+        avaliacoes = _em_paralelo(list(respostas), {m: mensagens(texto) for m in respostas}, chamador, ausentes)
         pedidos += len(respostas)
     letras = [r.removeprefix("Resposta ") for r in anonimas]
     membro_de = {r.removeprefix("Resposta "): m for m, r in rotulo_de.items()}
@@ -141,10 +146,11 @@ def consultar(
     try:
         final = chamador(presidente, mensagens(texto))
     except Exception as erro:  # sem presidente, vale a resposta mais bem ranqueada
+        ausentes[presidente] = f"{type(erro).__name__}: {erro}"
         print(
             f"[conselho] presidente {presidente} falhou ({type(erro).__name__}); fica a resposta mais bem ranqueada",
             file=sys.stderr,
         )
         melhor = min(respostas, key=lambda m: posicao_media.get(m, len(respostas) + 1))
-        return Resultado(respostas[melhor], respostas, rankings, posicao_media, melhor, pedidos)
-    return Resultado(final, respostas, rankings, posicao_media, presidente, pedidos)
+        return Resultado(respostas[melhor], respostas, rankings, posicao_media, melhor, pedidos, ausentes)
+    return Resultado(final, respostas, rankings, posicao_media, presidente, pedidos, ausentes)

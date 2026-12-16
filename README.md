@@ -8,7 +8,7 @@ Vários modelos de IA gratuitos respondem à mesma pergunta, avaliam as resposta
 2. **Avaliação cruzada:** cada membro lê todas as respostas como "Resposta A", "Resposta B"... e termina com um `RANKING FINAL:`. A posição média de cada membro sai no resultado.
 3. **Presidência:** um modelo lê as respostas e as avaliações e escreve a resposta final.
 
-Um membro que falha (sem chave, cota esgotada, fora do ar) sai da rodada. Se o presidente falha, fica a resposta mais bem ranqueada. As respostas entram nos prompts seguintes entre tags, e o texto não consegue fechar a tag em que está.
+Um membro que falha (sem chave, cota esgotada, fora do ar) sai da rodada. Se o presidente falha, fica a resposta mais bem ranqueada. Quem ficou de fora, e o erro, vem em `r.ausentes`: uma medição precisa saber com quantos membros cada resposta foi dada. As respostas entram nos prompts seguintes entre tags, e o texto não consegue fechar a tag em que está.
 
 ## Custo zero
 
@@ -47,7 +47,7 @@ Em Python:
 from conselho import consultar
 
 r = consultar("pergunta", sistema="contexto opcional", formato="Termine com JSON {...}")
-print(r.final, r.posicao_media, r.pedidos)
+print(r.final, r.posicao_media, r.pedidos, r.ausentes)
 ```
 
 A [Malha Fina](https://github.com/joaovitorgdev/malha-fina) usa o conselho como juiz opcional da camada 3 (`--conselho`).
