@@ -1,4 +1,8 @@
-# conselho
+<div align="center">
+
+<img src=".github/readme/cabecalho.svg" width="880" alt="conselho: vários modelos gratuitos respondem, julgam as respostas uns dos outros às cegas e um presidente escreve a final." />
+
+</div>
 
 Vários modelos de IA gratuitos respondem à mesma pergunta, avaliam as respostas uns dos outros sem saber de quem é cada uma, e um presidente escreve a resposta final. É a ideia do [llm-council](https://github.com/karpathy/llm-council) de Andrej Karpathy, reimplementada do zero: o original não tem licença e é um app web; este é uma biblioteca e uma linha de comando em Python, síncrona, que só usa modelos de custo zero.
 
